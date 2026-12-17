@@ -35,4 +35,21 @@ Wrapper обновлён задачей `wrapper --gradle-version 9.0.0 --distri
 | Проверка жизненного цикла | Временная диагностика подтвердила активную сессию до `closeWebDriver()` и отсутствие сессии после него как при успехе, так и при падении. |
 | Финальные прогоны `gradlew.bat --console=plain test --rerun-tasks` и `gradlew.bat --console=plain test` с четырьмя `-D` из строки выше | Оба успешны с Wrapper проекта после восстановления проверки `QA.GURU` и удаления временной диагностики. |
 
-Фаза 2 ожидает подтверждения.
+## Фаза 2 — Ещё два теста
+
+**Статус:** выполнена в ветке `homework1`.
+
+До реализации проверены два сценария в реальном интерфейсе GitHub. Запрос `user:octocat Hello-World in:name` вернул ссылку на `octocat/Hello-World`, по которой открылась страница репозитория. Запрос `stars:<0` в категории репозиториев показал заголовок «Your search did not match any repositories». Поиск с `repo:octocat/Hello-World` при ручной проверке открыл выдачу Issues, поэтому для позитивного сценария выбран поиск по владельцу и имени.
+
+Оба сценария добавлены в [SearchTests.java](../../src/test/java/SearchTests.java). Проверки используют адрес конкретного репозитория и видимый заголовок пустой выдачи. Позиция, количество результатов и число звёзд не проверяются.
+
+| Команда | Chrome с окном | Chrome с `-Dheadless=true` |
+| --- | --- | --- |
+| `gradlew.bat --console=plain test --tests SearchTests.successfulSearchTest` | Успех | Успех |
+| `gradlew.bat --console=plain test --tests SearchTests.opensRepositoryFromSearchResults` | Успех | Успех |
+| `gradlew.bat --console=plain test --tests SearchTests.showsEmptyRepositorySearchResults` | Успех | Успех |
+| `gradlew.bat --console=plain test` | Успех, 8 с | Успех, 9 с |
+
+До финальных прогонов исправлены ошибка компиляции из-за неверного метода проверки URL и ошибка поиска текста пустой выдачи. Сохранённая страница подтвердила наличие сообщения в заголовке `h3`. После перехода на проверку видимого заголовка с точным текстом все восемь прогонов завершились с `BUILD SUCCESSFUL`. Проверки выполнены локально на Windows и зависят от доступности GitHub.
+
+Фаза 3 ожидает подтверждения.
