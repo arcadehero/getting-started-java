@@ -6,6 +6,12 @@ repositories {
     mavenCentral()
 }
 
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
 dependencies {
     testImplementation(
             "com.codeborne:selenide:7.18.2",
@@ -19,4 +25,10 @@ tasks.withType(JavaCompile) {
 
 test {
     useJUnitPlatform()
+    ['baseUrl', 'browser', 'browserSize', 'headless'].each { name ->
+        def value = providers.systemProperty(name).getOrNull()
+        if (value != null) {
+            systemProperty name, value
+        }
+    }
 }
