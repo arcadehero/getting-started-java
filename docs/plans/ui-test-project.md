@@ -89,7 +89,7 @@ npx.cmd --yes allure@3.34.1 serve --host 127.0.0.1 build/allure-report
 
 ## Фаза 5 — GitHub Actions
 
-**Статус:** workflow реализован и проверен локально. Запуски на GitHub и загрузка артефактов через Actions ожидают разрешения на push. Диагностические сценарии выполнялись в отдельных временных копиях проекта на Windows.
+**Статус:** выполнена. Workflow проверен локально на Windows и в GitHub Actions в форке `arcadehero/getting-started-java`. Диагностические изменения внесены только во временные копии и отдельные проверочные ветки.
 
 Согласованы запуск на push в `homework1` и `codex/ci-check-*`, событие `pull_request` и ручной запуск с `baseUrl` и `browserSize`. [Workflow](../../.github/workflows/ui-tests.yml) использует GitHub-hosted `ubuntu-22.04`, Corretto 21, Node.js 24.11.0, Allure CLI 3.34.1 и Chrome headless. Chrome и ChromeDriver версии 153.0.8010.52 скачиваются из Chrome for Testing и передаются тестовой JVM по явным путям. CDP 153 поддерживается Selenium 4.49.0. Actions checkout, setup-java, setup-node и upload-artifact закреплены по SHA коммитов официальных тегов. Права токена ограничены `contents: read`, checkout не сохраняет credentials. [Chrome for Testing](https://developer.chrome.com/docs/automation-and-testing/chrome-for-testing). [Selenium 4.49](https://www.selenium.dev/documentation/release_notes/#selenium-449).
 
@@ -102,4 +102,17 @@ npx.cmd --yes allure@3.34.1 serve --host 127.0.0.1 build/allure-report
 | Контролируемое падение assertion после успешной компиляции | Код 1, два теста прошли и один упал. JUnit XML, Allure results и HTML созданы. В результатах присутствуют PNG и HTML страницы. |
 | Ошибка компиляции и отдельная проверка guard без результатов | `testClasses` завершился с кодом 1. Тесты не запускались, JUnit XML и Allure results отсутствуют. Команда проверки пустых результатов отдельно вернула код 1. |
 
-Осталось проверить успешный запуск, контролируемое падение и ошибку компиляции на реальном GitHub-hosted runner, сверить статусы и содержимое артефактов, проверить доступность ручного запуска. GitHub описывает зависимость кнопки Run workflow от наличия workflow в default branch. [События GitHub Actions](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_dispatch).
+### Проверка на GitHub-hosted runner
+
+Первый push зарегистрировал workflow. [Первый запуск](https://github.com/arcadehero/getting-started-java/actions/runs/50066007150) остановился на проверке версии Chrome. Linux-бинарник дописывал пробел в конце строки `--version`, и сравнение его отвергало. Коммит `dfa5866` исправил сравнение. Тесты Bash подтвердили принятие версии с пробелом и без него и отклонение другой версии.
+
+| Запуск | Результат |
+| --- | --- |
+| [Push в homework1](https://github.com/arcadehero/getting-started-java/actions/runs/50066395408) | `success`. В скачанных архивах три успешных теста, JUnit XML, результаты Allure и HTML. |
+| [Контролируемое падение assertion](https://github.com/arcadehero/getting-started-java/actions/runs/50066396449) | `failure` на шаге тестов. Скачаны все три артефакта. JUnit XML показал три теста и одно падение. Результат Allure содержит ожидаемую причину, упавший шаг, PNG и HTML страницы. |
+| [Контролируемая ошибка компиляции](https://github.com/arcadehero/getting-started-java/actions/runs/50066395384) | `failure` на шаге `Compile tests`. Тесты и генерация отчёта пропущены, артефактов нет. |
+| [Ручной запуск через GitHub API](https://github.com/arcadehero/getting-started-java/actions/runs/50066504544) | `success`, три успешных теста и все три артефакта. В журнале подтверждён переопределённый `browserSize=1280x800`. |
+
+Workflow зарегистрирован и доступен через `workflow_dispatch` на ветке `homework1`. Кнопка Run workflow в веб-интерфейсе отдельно не проверялась. Удаление обеих диагностических веток после проверки подтверждено командой `git ls-remote --heads`. [События GitHub Actions](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_dispatch).
+
+Фаза 6 ожидает подтверждения.
