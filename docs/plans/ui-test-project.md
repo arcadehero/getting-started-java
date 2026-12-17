@@ -87,4 +87,19 @@ npx.cmd --yes allure@3.34.1 serve --host 127.0.0.1 build/allure-report
 | Контролируемое падение `--tests tests.SearchTests.successfulSearchTest` | Gradle завершился с кодом 1 из-за намеренно неверного ожидаемого текста. Из одного результата создан отдельный отчёт `build/allure-report-failure`. В браузере проверены причина, упавший шаг, вложения Screenshot (PNG) и Page source (HTML). |
 | Очистка и финальный прогон | Проверка `QA.GURU` восстановлена. Три теста прошли, шаги присутствуют. Файлы результатов и вложений предыдущих прогонов отсутствуют в `build/allure-results`. Итоговый HTML пересобран. |
 
-Фаза 5 ожидает подтверждения.
+## Фаза 5 — GitHub Actions
+
+**Статус:** workflow реализован и проверен локально. Запуски на GitHub и загрузка артефактов через Actions ожидают разрешения на push. Диагностические сценарии выполнялись в отдельных временных копиях проекта на Windows.
+
+Согласованы запуск на push в `homework1` и `codex/ci-check-*`, событие `pull_request` и ручной запуск с `baseUrl` и `browserSize`. [Workflow](../../.github/workflows/ui-tests.yml) использует GitHub-hosted `ubuntu-22.04`, Corretto 21, Node.js 24.11.0, Allure CLI 3.34.1 и Chrome headless. Chrome и ChromeDriver версии 153.0.8010.52 скачиваются из Chrome for Testing и передаются тестовой JVM по явным путям. CDP 153 поддерживается Selenium 4.49.0. Actions checkout, setup-java, setup-node и upload-artifact закреплены по SHA коммитов официальных тегов. Права токена ограничены `contents: read`, checkout не сохраняет credentials. [Chrome for Testing](https://developer.chrome.com/docs/automation-and-testing/chrome-for-testing). [Selenium 4.49](https://www.selenium.dev/documentation/release_notes/#selenium-449).
+
+В workflow компиляция вынесена в `testClasses`. После запуска тестов наличие JUnit XML и Allure result JSON проверяется отдельно. При наличии результатов формируется HTML, при падении assertion сохраняется код ошибки Gradle. JUnit XML, результаты Allure с вложениями и HTML предусмотрены как отдельные артефакты. Публикация через GitHub Pages в согласованный вариант не входит.
+
+| Локальная проверка | Фактический результат |
+| --- | --- |
+| `actionlint 1.7.12 .github/workflows/ui-tests.yml` и `bash -n` для многострочных команд | Ошибок нет. Публичные ссылки на Linux-архивы Chrome и ChromeDriver доступны. |
+| `gradlew.bat --console=plain testClasses`, затем `test` с теми же `-D`, что в workflow | Код 0, три теста прошли. Команды workflow обнаружили JUnit XML и Allure JSON и сгенерировали HTML. Chrome и ChromeDriver 153.0.8010.52 дополнительно подтверждены по данным активной WebDriver-сессии. |
+| Контролируемое падение assertion после успешной компиляции | Код 1, два теста прошли и один упал. JUnit XML, Allure results и HTML созданы. В результатах присутствуют PNG и HTML страницы. |
+| Ошибка компиляции и отдельная проверка guard без результатов | `testClasses` завершился с кодом 1. Тесты не запускались, JUnit XML и Allure results отсутствуют. Команда проверки пустых результатов отдельно вернула код 1. |
+
+Осталось проверить успешный запуск, контролируемое падение и ошибку компиляции на реальном GitHub-hosted runner, сверить статусы и содержимое артефактов, проверить доступность ручного запуска. GitHub описывает зависимость кнопки Run workflow от наличия workflow в default branch. [События GitHub Actions](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_dispatch).

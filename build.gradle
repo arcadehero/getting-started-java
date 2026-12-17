@@ -34,7 +34,8 @@ test {
         delete allureResults
     }
 
-    ['baseUrl', 'browser', 'browserSize', 'headless'].each { name ->
+    ['baseUrl', 'browser', 'browserSize', 'headless',
+     'selenide.browserBinary', 'webdriver.chrome.driver'].each { name ->
         def value = providers.systemProperty(name).getOrNull()
         if (value != null) {
             systemProperty name, value
