@@ -115,4 +115,18 @@ npx.cmd --yes allure@3.34.1 serve --host 127.0.0.1 build/allure-report
 
 Workflow зарегистрирован и доступен через `workflow_dispatch` на ветке `homework1`. Кнопка Run workflow в веб-интерфейсе отдельно не проверялась. Удаление обеих диагностических веток после проверки подтверждено командой `git ls-remote --heads`. [События GitHub Actions](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_dispatch).
 
-Фаза 6 ожидает подтверждения.
+## Фаза 6 — Telegram-уведомления
+
+**Статус:** реализация и локальные проверки готовы. Отправка в `homework1` и одна реальная отправка согласованы после настройки secrets.
+
+GitHub Actions уведомляет после push или ручного запуска из `homework1` при успехе, сбое тестов и сбое компиляции или подготовки. PR, диагностические ветки и отменённые запуски исключены условием шага. `TELEGRAM_BOT_TOKEN` и `TELEGRAM_CHAT_ID` передаются из GitHub Actions Secrets только шагу уведомления. При отсутствии любого из них или при ошибке запроса скрипт выводит предупреждение. Исходный результат CI сохраняется.
+
+[Скрипт уведомления](../../scripts/notify_telegram.py) читает Gradle JUnit XML из `build/test-results/test`. Он считает каждый `testcase` один раз, включая вложенные suites, и относит `failure` и `error` к Failed. Отсутствующий, битый и пустой XML дают отдельные сообщения. Ошибка до тестов показывает, что тесты не запускались. Telegram получает проект, CI, ветку, короткий SHA, статус, статистику и ссылку на запуск. Клиент проверяет HTTP-статус, `ok=true` и совпадение текста в ответе `sendMessage`, с тайм-аутом 10 секунд. В журнал выводится только статус отправки. [Telegram Bot API](https://core.telegram.org/bots/api#sendmessage).
+
+| Локальная проверка | Фактический результат |
+| --- | --- |
+| `python -B -W error::ResourceWarning -m unittest discover -s scripts -v` | Девять тестов прошли. Проверены XML-фикстуры, несколько и вложенные suites, `failure`, `error`, `skipped`, пустой, отсутствующий и битый XML, ошибка до тестов, секреты, HTTP 500, `ok=false`, неверный JSON, тайм-аут и подтверждение текста через loopback mock HTTP. |
+| Разбор файла Gradle `TEST-tests.SearchTests.xml` | `Passed: 3 | Failed: 0 | Skipped: 0`. |
+| CLI без secrets и `actionlint 1.7.12 .github/workflows/ui-tests.yml` | CLI завершился с кодом 0 и безопасным предупреждением. Ошибок workflow нет. |
+
+Доставка в реальный чат и исполнение шага уведомления на GitHub ожидают настройки secrets. Следующая фаза после проверки доставки — Jenkins.

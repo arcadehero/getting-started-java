@@ -40,6 +40,7 @@ jobs:
           java-version: '21'
 
       - name: Compile tests
+        id: compile
         run: ./gradlew --console=plain testClasses
 
       - name: Set up Node.js
@@ -134,3 +135,14 @@ jobs:
           name: allure-report
           path: build/allure-report/
           if-no-files-found: error
+
+      - name: Notify Telegram
+        if: ${{ !cancelled() && github.ref == 'refs/heads/homework1' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
+        timeout-minutes: 1
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          CI_JOB_STATUS: ${{ job.status }}
+          CI_COMPILE_OUTCOME: ${{ steps.compile.outcome }}
+          CI_TEST_OUTCOME: ${{ steps.tests.outcome }}
+        run: python3 scripts/notify_telegram.py
