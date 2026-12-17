@@ -69,7 +69,7 @@ jobs:
           chrome_info="$("$chrome" --version)"
           driver_info="$("$driver" --version)"
           printf '%s\n' "$chrome_info" "$driver_info"
-          [[ "$chrome_info" == *" $CHROME_VERSION" ]]
+          [[ "$chrome_info " == "Google Chrome for Testing $CHROME_VERSION "* ]]
           [[ "$driver_info" == "ChromeDriver $CHROME_VERSION "* ]]
           printf 'CHROME_BINARY=%s\nCHROMEDRIVER_BINARY=%s\n' "$chrome" "$driver" >> "$GITHUB_ENV"
 
