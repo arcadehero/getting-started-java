@@ -6,7 +6,7 @@
 
 **Статус:** выполнена 17 декабря 2026 года в ветке `homework1`, исходный коммит `09be4d9`.
 
-В [build.gradle](../../build.gradle) подключён JUnit Platform, Java toolchain пока не зафиксирован. Единственный [тест](../../src/test/java/SearchTests.java) открывает поиск GitHub, вводит `qa.guru` и ожидает `QA.GURU` в результатах. По истории Git, `299eca9` перевёл тест на GitHub, а `09be4d9` исключил результаты сборки из репозитория. В [.gitignore](../../.gitignore) указаны `.gradle/` и `build/`.
+В [build.gradle](../../build.gradle) подключён JUnit Platform, Java toolchain пока не зафиксирован. Единственный [тест](../../src/test/java/tests/SearchTests.java) открывает поиск GitHub, вводит `qa.guru` и ожидает `QA.GURU` в результатах. По истории Git, `299eca9` перевёл тест на GitHub, а `09be4d9` исключил результаты сборки из репозитория. В [.gitignore](../../.gitignore) указаны `.gradle/` и `build/`.
 
 | Команда | Фактический результат |
 | --- | --- |
@@ -23,7 +23,7 @@ Selenium предупредил `Unable to find CDP implementation matching 159`
 
 **Статус:** выполнена в ветке `homework1`. Пользователь подтвердил включение Gradle Wrapper в коммит фазы.
 
-В [build.gradle](../../build.gradle) закреплён Java toolchain 21. Gradle передаёт в тестовую JVM только явно заданные `baseUrl`, `browser`, `browserSize` и `headless`. [TestBase](../../src/test/java/TestBase.java) настраивает Selenide перед каждым тестом и закрывает WebDriver после каждого теста. По умолчанию используются `https://github.com`, Chrome, `1366x768` и запуск с видимым окном.
+В [build.gradle](../../build.gradle) закреплён Java toolchain 21. Gradle передаёт в тестовую JVM только явно заданные `baseUrl`, `browser`, `browserSize` и `headless`. [TestBase](../../src/test/java/tests/TestBase.java) настраивает Selenide перед каждым тестом и закрывает WebDriver после каждого теста. По умолчанию используются `https://github.com`, Chrome, `1366x768` и запуск с видимым окном.
 
 Wrapper обновлён задачей `wrapper --gradle-version 9.0.0 --distribution-type bin --gradle-distribution-sha256-sum 8fad3d78296ca518113f3d29016617c7f9367dc005f932bd9d93bf45ba46072b`. Все четыре файла побайтно совпали с Wrapper из временного проекта, где `gradlew.bat --version` скачал дистрибутив в пустой кэш и успешно запустил Gradle 9.0.0. SHA-256 JAR также совпал с официальным. [Официальные суммы Gradle](https://gradle.org/release-checksums/).
 
@@ -41,7 +41,7 @@ Wrapper обновлён задачей `wrapper --gradle-version 9.0.0 --distri
 
 До реализации проверены два сценария в реальном интерфейсе GitHub. Запрос `user:octocat Hello-World in:name` вернул ссылку на `octocat/Hello-World`, по которой открылась страница репозитория. Запрос `stars:<0` в категории репозиториев показал заголовок «Your search did not match any repositories». Поиск с `repo:octocat/Hello-World` при ручной проверке открыл выдачу Issues, поэтому для позитивного сценария выбран поиск по владельцу и имени.
 
-Оба сценария добавлены в [SearchTests.java](../../src/test/java/SearchTests.java). Проверки используют адрес конкретного репозитория и видимый заголовок пустой выдачи. Позиция, количество результатов и число звёзд не проверяются.
+Оба сценария добавлены в [SearchTests.java](../../src/test/java/tests/SearchTests.java). Проверки используют адрес конкретного репозитория и видимый заголовок пустой выдачи. Позиция, количество результатов и число звёзд не проверяются.
 
 | Команда | Chrome с окном | Chrome с `-Dheadless=true` |
 | --- | --- | --- |
@@ -52,4 +52,17 @@ Wrapper обновлён задачей `wrapper --gradle-version 9.0.0 --distri
 
 До финальных прогонов исправлены ошибка компиляции из-за неверного метода проверки URL и ошибка поиска текста пустой выдачи. Сохранённая страница подтвердила наличие сообщения в заголовке `h3`. После перехода на проверку видимого заголовка с точным текстом все восемь прогонов завершились с `BUILD SUCCESSFUL`. Проверки выполнены локально на Windows и зависят от доступности GitHub.
 
-Фаза 3 ожидает подтверждения.
+## Фаза 3 — Page Object
+
+**Статус:** выполнена в ветке `homework1`.
+
+До реализации согласованы fluent API, приватные поля `final SelenideElement` и проверки в методах `should…`. [SearchPage](../../src/test/java/pages/SearchPage.java) открывает форму и выполняет поиск. [SearchResultsPage](../../src/test/java/pages/SearchResultsPage.java) проверяет выдачу и открывает репозиторий. [RepositoryPage](../../src/test/java/pages/RepositoryPage.java) проверяет URL после перехода. Тесты и базовый класс перенесены в пакет `tests`.
+
+По сравнению с коммитом `0ca1963` сохранены запросы, локаторы, условия и порядок действий и проверок всех трёх сценариев. Настройка Selenide и закрытие WebDriver сохранены.
+
+| Команда | Фактический результат на Windows |
+| --- | --- |
+| `gradlew.bat --console=plain test --rerun-tasks` | `BUILD SUCCESSFUL in 10s`. В JUnit XML 3 теста, 0 падений, 0 ошибок, 0 пропусков. |
+| `gradlew.bat --console=plain test --rerun-tasks -Dheadless=true` | `BUILD SUCCESSFUL in 8s`. В JUnit XML 3 теста, 0 падений, 0 ошибок, 0 пропусков. |
+
+Фаза 4 ожидает подтверждения.
