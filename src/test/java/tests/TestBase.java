@@ -1,6 +1,8 @@
 package tests;
 
 import com.codeborne.selenide.Configuration;
+import com.codeborne.selenide.logevents.SelenideLogger;
+import io.qameta.allure.selenide.AllureSelenide;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 
@@ -13,10 +15,15 @@ public abstract class TestBase {
         Configuration.browser = System.getProperty("browser", "chrome");
         Configuration.browserSize = System.getProperty("browserSize", "1366x768");
         Configuration.headless = Boolean.getBoolean("headless");
+        SelenideLogger.addListener("AllureSelenide", new AllureSelenide().includeSelenideSteps(false));
     }
 
     @AfterEach
     void tearDown() {
-        closeWebDriver();
+        try {
+            closeWebDriver();
+        } finally {
+            SelenideLogger.removeListener("AllureSelenide");
+        }
     }
 }

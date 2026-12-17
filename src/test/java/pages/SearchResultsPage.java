@@ -7,6 +7,7 @@ import static com.codeborne.selenide.Condition.text;
 import static com.codeborne.selenide.Condition.visible;
 import static com.codeborne.selenide.Selenide.$;
 import static com.codeborne.selenide.Selenide.$$;
+import static io.qameta.allure.Allure.step;
 
 public class SearchResultsPage {
     private final SelenideElement resultsList = $("[data-testid='results-list']");
@@ -16,17 +17,21 @@ public class SearchResultsPage {
             .findBy(exactText("Your search did not match any repositories"));
 
     public SearchResultsPage shouldHaveResult(String expectedText) {
-        resultsList.shouldHave(text(expectedText));
+        step("Check that results contain " + expectedText, () -> {
+            resultsList.shouldHave(text(expectedText));
+        });
         return this;
     }
 
     public RepositoryPage openHelloWorldRepository() {
-        helloWorldRepositoryLink.shouldBe(visible).click();
+        step("Open octocat/Hello-World from search results", () -> helloWorldRepositoryLink.shouldBe(visible).click());
         return new RepositoryPage();
     }
 
     public SearchResultsPage shouldBeEmpty() {
-        emptyResultsHeading.shouldBe(visible);
+        step("Check that no repositories matched", () -> {
+            emptyResultsHeading.shouldBe(visible);
+        });
         return this;
     }
 }

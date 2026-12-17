@@ -65,4 +65,26 @@ Wrapper обновлён задачей `wrapper --gradle-version 9.0.0 --distri
 | `gradlew.bat --console=plain test --rerun-tasks` | `BUILD SUCCESSFUL in 10s`. В JUnit XML 3 теста, 0 падений, 0 ошибок, 0 пропусков. |
 | `gradlew.bat --console=plain test --rerun-tasks -Dheadless=true` | `BUILD SUCCESSFUL in 8s`. В JUnit XML 3 теста, 0 падений, 0 ошибок, 0 пропусков. |
 
-Фаза 4 ожидает подтверждения.
+## Фаза 4 — Allure-отчёты
+
+**Статус:** выполнена в ветке `homework1`. Проверено локально на Windows с Java 21, Node.js 24.11.0 и Chrome headless.
+
+JVM-адаптеры `allure-jupiter` и `allure-selenide` закреплены на версии 3.1.1. Отчёт Gradle подтвердил их разрешение вместе с JUnit Jupiter 6.1.3 и Selenide 7.18.2. Адаптеры пишут результаты в `build/allure-results`, Gradle очищает этот каталог перед каждым фактическим запуском задачи `test`. В Page Object используются именованные `Allure.step` без AspectJ. `AllureSelenide` прикладывает скриншот и HTML страницы при падении проверки Selenide.
+
+Для HTML согласован Allure Report 3.34.1. Закреплённый npm-пакет запускается через `npx`, поскольку Node.js уже доступен и глобальная установка CLI не нужна. Версия и параметры `generate`, `open` и `serve` проверены через установленный CLI. [Документация адаптера JUnit Jupiter](https://allurereport.org/docs/junit-jupiter/). [Пакет Allure Report 3](https://www.npmjs.com/package/allure/v/3.34.1).
+
+Команды для локального прогона и просмотра на Windows:
+
+```powershell
+.\gradlew.bat --console=plain test --rerun-tasks '-Dheadless=true'
+npx.cmd --yes allure@3.34.1 generate build/allure-results --output build/allure-report --clean
+npx.cmd --yes allure@3.34.1 serve --host 127.0.0.1 build/allure-report
+```
+
+| Проверка | Фактический результат |
+| --- | --- |
+| Успешный прогон и HTML | Три теста прошли. В браузере видны сводка и шаги. CLI 3.34.1 записал `index.html` в корень указанного каталога. Попытка обслуживать подкаталог `awesome` завершилась ошибкой пути, запуск из корня отчёта сработал. |
+| Контролируемое падение `--tests tests.SearchTests.successfulSearchTest` | Gradle завершился с кодом 1 из-за намеренно неверного ожидаемого текста. Из одного результата создан отдельный отчёт `build/allure-report-failure`. В браузере проверены причина, упавший шаг, вложения Screenshot (PNG) и Page source (HTML). |
+| Очистка и финальный прогон | Проверка `QA.GURU` восстановлена. Три теста прошли, шаги присутствуют. Файлы результатов и вложений предыдущих прогонов отсутствуют в `build/allure-results`. Итоговый HTML пересобран. |
+
+Фаза 5 ожидает подтверждения.
