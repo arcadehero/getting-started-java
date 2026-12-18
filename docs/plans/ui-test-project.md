@@ -117,7 +117,7 @@ Workflow зарегистрирован и доступен через `workflow
 
 ## Фаза 6 — Telegram-уведомления
 
-**Статус:** реализация и локальные проверки готовы. Отправка в `homework1` и одна реальная отправка согласованы после настройки secrets.
+**Статус:** выполнена 18 декабря 2026 года. Проверены локальные сценарии и одна реальная отправка из GitHub Actions.
 
 GitHub Actions уведомляет после push или ручного запуска из `homework1` при успехе, сбое тестов и сбое компиляции или подготовки. PR, диагностические ветки и отменённые запуски исключены условием шага. `TELEGRAM_BOT_TOKEN` и `TELEGRAM_CHAT_ID` передаются из GitHub Actions Secrets только шагу уведомления. При отсутствии любого из них или при ошибке запроса скрипт выводит предупреждение. Исходный результат CI сохраняется.
 
@@ -126,7 +126,9 @@ GitHub Actions уведомляет после push или ручного зап
 | Локальная проверка | Фактический результат |
 | --- | --- |
 | `python -B -W error::ResourceWarning -m unittest discover -s scripts -v` | Девять тестов прошли. Проверены XML-фикстуры, несколько и вложенные suites, `failure`, `error`, `skipped`, пустой, отсутствующий и битый XML, ошибка до тестов, секреты, HTTP 500, `ok=false`, неверный JSON, тайм-аут и подтверждение текста через loopback mock HTTP. |
-| Разбор файла Gradle `TEST-tests.SearchTests.xml` | `Passed: 3 | Failed: 0 | Skipped: 0`. |
+| Разбор файла Gradle `TEST-tests.SearchTests.xml` | 3 успешных теста, 0 падений, 0 пропусков. |
 | CLI без secrets и `actionlint 1.7.12 .github/workflows/ui-tests.yml` | CLI завершился с кодом 0 и безопасным предупреждением. Ошибок workflow нет. |
 
-Доставка в реальный чат и исполнение шага уведомления на GitHub ожидают настройки secrets. Следующая фаза после проверки доставки — Jenkins.
+В [запуске GitHub Actions](https://github.com/arcadehero/getting-started-java/actions/runs/50233668942) для коммита `7ea4574` шаги `Run UI tests` и `Notify Telegram` завершились успешно. Telegram API вернул `ok=true` и тот же текст, который сформировал скрипт. Журнал подтвердил результат строкой `Telegram notification sent and message text verified.` Выполнена одна согласованная отправка. Коммит плана помечен `[skip ci]`, чтобы его push не отправил второе уведомление.
+
+Фаза 7, Jenkins, ожидает подтверждения.
