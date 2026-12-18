@@ -1,6 +1,6 @@
 # Развитие учебного проекта UI-автотестов
 
-Задание и критерии фаз описаны в [homework.md](../homework.md).
+Задание и критерии фаз описаны в учебном файле `docs/homework.md` в исходной рабочей копии.
 
 ## Фаза 0 — Baseline
 
@@ -154,4 +154,54 @@ GitHub Actions уведомляет после push или ручного зап
 
 По согласованию с пользователем `a29f61b` добавил временный launcher с `--no-sandbox` для Chrome при выполнении от root только в этом Jenkins Pipeline. На таком агенте браузер работает без своей песочницы. В остальных окружениях сохраняется стандартный способ запуска.
 
-Все реальные сборки запускались с выключенным Telegram. Диагностические изменения делались через Replay и в Git не попали. Финальное mini-review ожидает подтверждения.
+Все реальные сборки запускались с выключенным Telegram. Диагностические изменения делались через Replay и в Git не попали.
+
+## Финальное mini-review
+
+**Статус:** выполнено 18 декабря 2026 года. Проверена опубликованная `homework1` на коммите `a0f1dc5` в отдельном чистом клоне на Windows, с пустыми кэшами Gradle и npm.
+
+| Проверка | Фактический результат |
+| --- | --- |
+| `gradlew.bat --console=plain testClasses` | Wrapper скачал Gradle 9.0.0, компиляция успешна. |
+| `gradlew.bat --console=plain test -Dheadless=true` | В JUnit XML 3 теста, 0 падений, 0 ошибок и 0 пропусков. В Allure JSON у сценариев 3, 4 и 3 шага. |
+| `npx.cmd --yes allure@3.34.1 generate build/allure-results --output build/allure-report --clean` | Создан `build/allure-report/index.html`. |
+| `python -B -W error::ResourceWarning -m unittest discover -s scripts -v` | 10 тестов прошли. HTTP-ошибка, отклонение API и тайм-аут проверены через mock. Git после прогона чистый. |
+
+В текущем дереве и коммитах домашнего задания сгенерированных файлов не обнаружено. В унаследованной истории есть 26 путей со старыми результатами сборки. Они удалены из дерева в исходном коммите `09be4d9`. Поиск распространённых форматов секретов по истории Git совпадений не дал. Это проверка по шаблонам, а не полный аудит. Рабочие копии `AGENTS.md` и `docs/homework.md` оставлены вне коммита.
+
+В реальном GitHub Actions ранее проверены успешный прогон, падение теста с артефактами, ошибка компиляции и одна успешная отправка Telegram. В реальном Jenkins дополнительно проверено отсутствие результатов с итогом FAILURE. В этом mini-review сверены статусы и доступность артефактов GitHub через API. Реальную ошибку Telegram API проверяли только через mock, реальная отправка из Jenkins оставлена выключенной. Новых серверных запусков и уведомлений для mini-review не инициировали.
+
+### Что сдавать
+
+Репозиторий и ветка — [arcadehero/getting-started-java, homework1](https://github.com/arcadehero/getting-started-java/tree/homework1).
+
+| Фаза | Коммиты |
+| --- | --- |
+| 0. Baseline | `5f075aa` |
+| 1. Wrapper и TestBase | `2206e98`, `c4c4300` |
+| 2. Два сценария | `0ca1963` |
+| 3. Page Object | `b44c79a` |
+| 4. Allure | `8858428` |
+| 5. GitHub Actions | `192780e`, `dfa5866`, `efbb3f9` |
+| 6. Telegram | `7ea4574`, `cf12e7a` |
+| 7. Jenkins | `a718028`, `eeb3c14`, `5023f12`, `a29f61b`, `a0f1dc5` |
+
+- GitHub Actions — [успех](https://github.com/arcadehero/getting-started-java/actions/runs/50067050417), [контролируемое падение](https://github.com/arcadehero/getting-started-java/actions/runs/50066396449), [ошибка компиляции](https://github.com/arcadehero/getting-started-java/actions/runs/50066395384), [ручной запуск](https://github.com/arcadehero/getting-started-java/actions/runs/50066504544).
+- Jenkins — [успех](https://jenkins.qa.guru/job/anitcenkov-homework1-ui-tests/7/), [контролируемое падение](https://jenkins.qa.guru/job/anitcenkov-homework1-ui-tests/8/), [ошибка компиляции](https://jenkins.qa.guru/job/anitcenkov-homework1-ui-tests/4/), [нет результатов](https://jenkins.qa.guru/job/anitcenkov-homework1-ui-tests/5/).
+- Allure — скачиваемый артефакт `allure-report` в [успешном запуске GitHub Actions](https://github.com/arcadehero/getting-started-java/actions/runs/50067050417) и [HTML-отчёт Jenkins с диагностикой падения](https://jenkins.qa.guru/job/anitcenkov-homework1-ui-tests/8/artifact/build/allure-report/).
+
+Пример Telegram-сообщения, восстановленный по формату скрипта и [подтверждённому запуску](https://github.com/arcadehero/getting-started-java/actions/runs/50233668942).
+
+```text
+arcadehero/getting-started-java | GitHub Actions
+homework1 @ 7ea4574
+Status: Success
+Passed: 3 | Failed: 0 | Skipped: 0
+https://github.com/arcadehero/getting-started-java/actions/runs/50233668942
+```
+
+### Ретроспектива
+
+- AI предположил, что вывод `chrome --version` заканчивается номером версии. Первый Linux-прогон показал хвостовой пробел и остановился до тестов. Проверка сравнения с фактическим выводом Linux-бинарника и строкой с пробелом поймала бы ошибку до push.
+- AI предположил, что в первом запуске Jenkins параметры из Jenkinsfile уже экспортированы в shell. Журнал показал пустые значения `-DbaseUrl` и `-DbrowserSize`. Проверка первого запуска свежей задачи с выводом эффективных аргументов выявила бы проблему сразу после checkout.
+- На агенте Jenkins проверка `chrome --version` прошла, но WebDriver не смог создать сессию. Минимальный headless-запуск `about:blank` показал ограничение sandbox для root. Такой запуск полезнее проверки версии для диагностики готовности браузера.
