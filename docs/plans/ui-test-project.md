@@ -133,7 +133,7 @@ GitHub Actions уведомляет после push или ручного зап
 
 ## Фаза 7 — Jenkins Pipeline
 
-**Статус:** [Pipeline в Jenkins QA.Guru](https://jenkins.qa.guru/job/anitcenkov-homework1-ui-tests/) настроен на `homework1`. Компиляция, публикация JUnit, архивация Allure и отрицательные сценарии частично проверены. Успешный UI-прогон и контролируемое падение assertion блокирует запуск Chrome от root на выделенном агенте.
+**Статус:** Pipeline и сценарии CI проверены на [Jenkins QA.Guru](https://jenkins.qa.guru/job/anitcenkov-homework1-ui-tests/) для `homework1`. Telegram проверен локально через mock HTTP. Отправка из Jenkins оставлена выключенной по выбору пользователя.
 
 В интерфейсе [Jenkins QA.Guru](https://jenkins.qa.guru/) проверена доступность агентов с метками `java-jdk21-chrome`, `js-node24-chrome` и `python-python314-chrome`. [Jenkinsfile](../../Jenkinsfile) выполняет компиляцию и UI-тесты на Java-агенте. Jenkins передаёт `baseUrl` и `browserSize` в Gradle, обрабатывает JUnit XML и сохраняет результаты Allure с вложениями. HTML генерируется через Allure CLI 3.34.1 на Node.js-агенте. Итоговый FAILURE выставляется при ненулевом коде тестов, ошибке компиляции или отсутствии результатов.
 
@@ -149,5 +149,9 @@ GitHub Actions уведомляет после push или ручного зап
 | [Replay №4](https://jenkins.qa.guru/job/anitcenkov-homework1-ui-tests/4/) | Намеренная ошибка компиляции. Jenkins завершился с FAILURE до тестов, отчёты и артефакты отсутствуют. |
 | [Replay №5](https://jenkins.qa.guru/job/anitcenkov-homework1-ui-tests/5/) | Gradle завершился без запуска тестов из-за диагностического `-x test`. Проверка отсутствия результатов выставила FAILURE. Отчёты и артефакты отсутствуют. |
 | [Диагностика Chrome №6](https://jenkins.qa.guru/job/anitcenkov-homework1-ui-tests/6/console) | Chrome запущен напрямую на `about:blank` и сообщил `Running as root without --no-sandbox is not supported`. Дальнейший UI-прогон требует другого агента либо согласованной настройки для этого Pipeline. |
+| [Сборка №7](https://jenkins.qa.guru/job/anitcenkov-homework1-ui-tests/7/) | SUCCESS. Все три UI-теста прошли. Jenkins опубликовал JUnit и заархивировал Allure results и HTML. |
+| [Replay №8](https://jenkins.qa.guru/job/anitcenkov-homework1-ui-tests/8/) | FAILURE. Два теста прошли, один упал на ожидаемом assertion. В Allure JSON подтверждены причина, failed step, PNG и HTML страницы. Готовый `index.html` присутствует в архиве. |
 
-Все реальные сборки запускались с выключенным Telegram. Диагностические изменения делались через Replay и в Git не попали.
+По согласованию с пользователем `a29f61b` добавил временный launcher с `--no-sandbox` для Chrome при выполнении от root только в этом Jenkins Pipeline. На таком агенте браузер работает без своей песочницы. В остальных окружениях сохраняется стандартный способ запуска.
+
+Все реальные сборки запускались с выключенным Telegram. Диагностические изменения делались через Replay и в Git не попали. Финальное mini-review ожидает подтверждения.
