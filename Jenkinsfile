@@ -57,13 +57,16 @@ pipeline {
                                 *) exit 1 ;;
                             esac
                         '''
-                        env.TEST_EXIT = sh(returnStatus: true, script: '''
+                        withEnv(["TEST_BASE_URL=${params.baseUrl ?: 'https://github.com'}",
+                                 "TEST_BROWSER_SIZE=${params.browserSize ?: '1366x768'}"]) {
+                            env.TEST_EXIT = sh(returnStatus: true, script: '''
                             ./gradlew --console=plain test \
-                                "-DbaseUrl=$baseUrl" "-DbrowserSize=$browserSize" \
+                                "-DbaseUrl=$TEST_BASE_URL" "-DbrowserSize=$TEST_BROWSER_SIZE" \
                                 -Dbrowser=chrome -Dheadless=true \
                                 "-Dselenide.browserBinary=$PWD/.chrome-for-testing/chrome-linux64/chrome" \
                                 "-Dwebdriver.chrome.driver=$PWD/.chrome-for-testing/chromedriver-linux64/chromedriver"
-                        ''').toString()
+                            ''').toString()
+                        }
                         env.CI_TEST_OUTCOME = env.TEST_EXIT == '0' ? 'success' : 'failure'
 
                         if (sh(returnStatus: true, script: 'ls build/allure-results/*-result.json >/dev/null 2>&1') == 0) {
