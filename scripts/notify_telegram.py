@@ -50,11 +50,21 @@ def build_message(env, results_dir):
             status = "CI failed after tests"
         statistics = summarize_tests(results_dir)
 
-    repository = env["GITHUB_REPOSITORY"]
-    run_url = f'{env["GITHUB_SERVER_URL"]}/{repository}/actions/runs/{env["GITHUB_RUN_ID"]}'
+    if env.get("CI_PROVIDER") == "Jenkins":
+        provider = "Jenkins"
+        repository = env["JOB_BASE_NAME"]
+        branch = env["CI_BRANCH"]
+        commit = env["CI_COMMIT"]
+        run_url = env["BUILD_URL"]
+    else:
+        provider = "GitHub Actions"
+        repository = env["GITHUB_REPOSITORY"]
+        branch = env["GITHUB_REF_NAME"]
+        commit = env["GITHUB_SHA"]
+        run_url = f'{env["GITHUB_SERVER_URL"]}/{repository}/actions/runs/{env["GITHUB_RUN_ID"]}'
     return "\n".join((
-        f"{repository} | GitHub Actions",
-        f'{env["GITHUB_REF_NAME"]} @ {env["GITHUB_SHA"][:7]}',
+        f"{repository} | {provider}",
+        f"{branch} @ {commit[:7]}",
         f"Status: {status}",
         statistics,
         run_url,

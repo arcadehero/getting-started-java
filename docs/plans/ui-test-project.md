@@ -131,4 +131,12 @@ GitHub Actions уведомляет после push или ручного зап
 
 В [запуске GitHub Actions](https://github.com/arcadehero/getting-started-java/actions/runs/50233668942) для коммита `7ea4574` шаги `Run UI tests` и `Notify Telegram` завершились успешно. Telegram API вернул `ok=true` и тот же текст, который сформировал скрипт. Журнал подтвердил результат строкой `Telegram notification sent and message text verified.` Выполнена одна согласованная отправка. Коммит плана помечен `[skip ci]`, чтобы его push не отправил второе уведомление.
 
-Фаза 7, Jenkins, ожидает подтверждения.
+## Фаза 7 — Jenkins Pipeline
+
+**Статус:** подготовлена локальная реализация. Настройка отдельного job и прогоны на Jenkins ещё не проверены.
+
+В интерфейсе [Jenkins QA.Guru](https://jenkins.qa.guru/) проверена доступность агентов с метками `java-jdk21-chrome`, `js-node24-chrome` и `python-python314-chrome`. [Jenkinsfile](../../Jenkinsfile) выполняет компиляцию и UI-тесты на Java-агенте. Jenkins передаёт `baseUrl` и `browserSize` в Gradle, обрабатывает JUnit XML и сохраняет результаты Allure с вложениями. HTML генерируется через Allure CLI 3.34.1 на Node.js-агенте. Итоговый FAILURE выставляется при ненулевом коде тестов, ошибке компиляции или отсутствии результатов.
+
+Уведомление Jenkins переиспользует скрипт фазы 6. Параметр `notifyTelegram` выключен по умолчанию. Для отправки нужны Secret text Credentials `TELEGRAM_BOT_TOKEN` и `TELEGRAM_CHAT_ID`. Реальная отправка из Jenkins не проводилась.
+
+Локально `GroovyClassLoader.parseClass` на Groovy 4.0.27 разобрал Jenkinsfile. Десять тестов `python -B -W error::ResourceWarning -m unittest discover -s scripts -v` прошли, включая Jenkins-уведомление через mock HTTP. Проверка Groovy охватывает синтаксис. Проверка Jenkins DSL, запуск на агентах и сохранение артефактов ещё предстоят. [Jenkins Pipeline Linter](https://www.jenkins.io/doc/book/pipeline/development/#command-line-pipeline-linter).

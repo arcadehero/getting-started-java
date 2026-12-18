@@ -140,6 +140,28 @@ class TelegramNotificationTests(unittest.TestCase):
                 self.env[name] = previous
                 self.assertEqual(requests, [])
 
+    def test_sends_jenkins_build_link_and_status(self):
+        self.env = {
+            "CI_PROVIDER": "Jenkins",
+            "JOB_BASE_NAME": "jenkins-ui-tests",
+            "CI_BRANCH": "homework1",
+            "CI_COMMIT": "abcdef123456",
+            "BUILD_URL": "https://jenkins.example/job/jenkins-ui-tests/42/",
+            "CI_JOB_STATUS": "failure",
+            "CI_COMPILE_OUTCOME": "failure",
+            "CI_TEST_OUTCOME": "skipped",
+            "TELEGRAM_BOT_TOKEN": "mock-bot-token",
+            "TELEGRAM_CHAT_ID": "mock-chat-id",
+        }
+        with mock_telegram() as (url, requests):
+            self.assertIn("message text verified", self.recorded_notification(url))
+        message = requests[0][1]["text"]
+        self.assertIn("jenkins-ui-tests | Jenkins", message)
+        self.assertIn("homework1 @ abcdef1", message)
+        self.assertIn("Compilation failed", message)
+        self.assertIn("Tests did not run.", message)
+        self.assertTrue(message.endswith(self.env["BUILD_URL"]))
+
     def test_http_error_and_api_rejection_keep_original_test_failure(self):
         self.env.update(CI_JOB_STATUS="failure", CI_TEST_OUTCOME="failure")
         self.write_xml("suite", "<testsuite><testcase><failure/></testcase></testsuite>")
