@@ -133,10 +133,21 @@ GitHub Actions уведомляет после push или ручного зап
 
 ## Фаза 7 — Jenkins Pipeline
 
-**Статус:** подготовлена локальная реализация. Настройка отдельного job и прогоны на Jenkins ещё не проверены.
+**Статус:** [Pipeline в Jenkins QA.Guru](https://jenkins.qa.guru/job/anitcenkov-homework1-ui-tests/) настроен на `homework1`. Компиляция, публикация JUnit, архивация Allure и отрицательные сценарии частично проверены. Успешный UI-прогон и контролируемое падение assertion блокирует запуск Chrome от root на выделенном агенте.
 
 В интерфейсе [Jenkins QA.Guru](https://jenkins.qa.guru/) проверена доступность агентов с метками `java-jdk21-chrome`, `js-node24-chrome` и `python-python314-chrome`. [Jenkinsfile](../../Jenkinsfile) выполняет компиляцию и UI-тесты на Java-агенте. Jenkins передаёт `baseUrl` и `browserSize` в Gradle, обрабатывает JUnit XML и сохраняет результаты Allure с вложениями. HTML генерируется через Allure CLI 3.34.1 на Node.js-агенте. Итоговый FAILURE выставляется при ненулевом коде тестов, ошибке компиляции или отсутствии результатов.
 
 Уведомление Jenkins переиспользует скрипт фазы 6. Параметр `notifyTelegram` выключен по умолчанию. Для отправки нужны Secret text Credentials `TELEGRAM_BOT_TOKEN` и `TELEGRAM_CHAT_ID`. Реальная отправка из Jenkins не проводилась.
 
-Локально `GroovyClassLoader.parseClass` на Groovy 4.0.27 разобрал Jenkinsfile. Десять тестов `python -B -W error::ResourceWarning -m unittest discover -s scripts -v` прошли, включая Jenkins-уведомление через mock HTTP. Проверка Groovy охватывает синтаксис. Проверка Jenkins DSL, запуск на агентах и сохранение артефактов ещё предстоят. [Jenkins Pipeline Linter](https://www.jenkins.io/doc/book/pipeline/development/#command-line-pipeline-linter).
+Локально `GroovyClassLoader.parseClass` на Groovy 4.0.27 разобрал Jenkinsfile. Десять тестов `python -B -W error::ResourceWarning -m unittest discover -s scripts -v` прошли, включая Jenkins-уведомление через mock HTTP.
+
+| Реальная проверка | Результат |
+| --- | --- |
+| [Сборка №1](https://jenkins.qa.guru/job/anitcenkov-homework1-ui-tests/1/) | Jenkins опубликовал JUnit и HTML. На первом запуске параметры не попали в shell. Явная передача с резервными значениями добавлена в `eeb3c14`. |
+| [Сборка №2](https://jenkins.qa.guru/job/anitcenkov-homework1-ui-tests/2/) | Параметры дошли до Gradle. Chrome и ChromeDriver 153.0.8010.52 установились, но три случая завершились `SessionNotCreatedException`. JUnit XML, Allure results и HTML заархивированы, сборка получила FAILURE. |
+| [Replay №3](https://jenkins.qa.guru/job/anitcenkov-homework1-ui-tests/3/) | Добавлен неверный ожидаемый текст, но браузер завершился до assertion. Артефакты сохранены, проверка самого assertion остаётся открытой. |
+| [Replay №4](https://jenkins.qa.guru/job/anitcenkov-homework1-ui-tests/4/) | Намеренная ошибка компиляции. Jenkins завершился с FAILURE до тестов, отчёты и артефакты отсутствуют. |
+| [Replay №5](https://jenkins.qa.guru/job/anitcenkov-homework1-ui-tests/5/) | Gradle завершился без запуска тестов из-за диагностического `-x test`. Проверка отсутствия результатов выставила FAILURE. Отчёты и артефакты отсутствуют. |
+| [Диагностика Chrome №6](https://jenkins.qa.guru/job/anitcenkov-homework1-ui-tests/6/console) | Chrome запущен напрямую на `about:blank` и сообщил `Running as root without --no-sandbox is not supported`. Дальнейший UI-прогон требует другого агента либо согласованной настройки для этого Pipeline. |
+
+Все реальные сборки запускались с выключенным Telegram. Диагностические изменения делались через Replay и в Git не попали.
