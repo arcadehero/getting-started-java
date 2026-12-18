@@ -60,10 +60,18 @@ pipeline {
                         withEnv(["TEST_BASE_URL=${params.baseUrl ?: 'https://github.com'}",
                                  "TEST_BROWSER_SIZE=${params.browserSize ?: '1366x768'}"]) {
                             env.TEST_EXIT = sh(returnStatus: true, script: '''
+                            chrome="$PWD/.chrome-for-testing/chrome-linux64/chrome"
+                            if [ "$(id -u)" -eq 0 ]; then
+                                launcher="$chrome-jenkins"
+                                printf '%s\n' '#!/bin/sh' 'exec "$(dirname "$0")/chrome" --no-sandbox "$@"' > "$launcher"
+                                chmod +x "$launcher"
+                                chrome="$launcher"
+                                echo 'Chrome sandbox disabled for the root Jenkins agent.'
+                            fi
                             ./gradlew --console=plain test \
                                 "-DbaseUrl=$TEST_BASE_URL" "-DbrowserSize=$TEST_BROWSER_SIZE" \
                                 -Dbrowser=chrome -Dheadless=true \
-                                "-Dselenide.browserBinary=$PWD/.chrome-for-testing/chrome-linux64/chrome" \
+                                "-Dselenide.browserBinary=$chrome" \
                                 "-Dwebdriver.chrome.driver=$PWD/.chrome-for-testing/chromedriver-linux64/chromedriver"
                             ''').toString()
                         }
