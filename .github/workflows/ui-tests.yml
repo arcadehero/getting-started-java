@@ -1,0 +1,148 @@
+name: UI tests
+
+on:
+  push:
+    branches:
+      - homework1
+      - 'codex/ci-check-*'
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      baseUrl:
+        description: Target base URL
+        type: string
+        default: https://github.com
+      browserSize:
+        description: Browser window size
+        type: string
+        default: 1366x768
+
+permissions:
+  contents: read
+
+jobs:
+  ui-tests:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    env:
+      CHROME_VERSION: '153.0.8010.52'
+      ALLURE_VERSION: '3.34.1'
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Set up Java
+        uses: actions/setup-java@dd06d9cba3e5552c54d9f8ea23572deb30010f7c
+        with:
+          distribution: corretto
+          java-version: '21'
+
+      - name: Compile tests
+        id: compile
+        run: ./gradlew --console=plain testClasses
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24.11.0'
+          package-manager-cache: false
+
+      - name: Prepare Allure CLI
+        run: npx --yes "allure@$ALLURE_VERSION" --version
+
+      - name: Install Chrome and ChromeDriver
+        shell: bash
+        run: |
+          chrome_dir="$RUNNER_TEMP/chrome-for-testing"
+          mkdir -p "$chrome_dir"
+          for package in chrome chromedriver; do
+            archive="$package-linux64.zip"
+            curl --fail --silent --show-error --location \
+              "https://storage.googleapis.com/chrome-for-testing-public/$CHROME_VERSION/linux64/$archive" \
+              --output "$chrome_dir/$archive"
+            unzip -q "$chrome_dir/$archive" -d "$chrome_dir"
+          done
+
+          chrome="$chrome_dir/chrome-linux64/chrome"
+          driver="$chrome_dir/chromedriver-linux64/chromedriver"
+          chrome_info="$("$chrome" --version)"
+          driver_info="$("$driver" --version)"
+          printf '%s\n' "$chrome_info" "$driver_info"
+          [[ "$chrome_info " == "Google Chrome for Testing $CHROME_VERSION "* ]]
+          [[ "$driver_info" == "ChromeDriver $CHROME_VERSION "* ]]
+          printf 'CHROME_BINARY=%s\nCHROMEDRIVER_BINARY=%s\n' "$chrome" "$driver" >> "$GITHUB_ENV"
+
+      - name: Run UI tests
+        id: tests
+        shell: bash
+        env:
+          BASE_URL: ${{ inputs.baseUrl || 'https://github.com' }}
+          BROWSER_SIZE: ${{ inputs.browserSize || '1366x768' }}
+        run: |
+          ./gradlew --console=plain test \
+            "-DbaseUrl=$BASE_URL" "-DbrowserSize=$BROWSER_SIZE" \
+            -Dbrowser=chrome -Dheadless=true \
+            "-Dselenide.browserBinary=$CHROME_BINARY" "-Dwebdriver.chrome.driver=$CHROMEDRIVER_BINARY"
+
+      - name: Check test results
+        id: results
+        if: ${{ !cancelled() && (steps.tests.outcome == 'success' || steps.tests.outcome == 'failure') }}
+        shell: bash
+        run: |
+          junit=false
+          allure=false
+          if compgen -G 'build/test-results/test/TEST-*.xml' > /dev/null; then
+            junit=true
+          fi
+          if compgen -G 'build/allure-results/*-result.json' > /dev/null; then
+            allure=true
+          fi
+          printf 'junit=%s\nallure=%s\n' "$junit" "$allure" >> "$GITHUB_OUTPUT"
+          if [[ "$junit" != true || "$allure" != true ]]; then
+            echo "::error::Expected JUnit XML and Allure test results from the UI test run."
+            exit 1
+          fi
+
+      - name: Generate Allure report
+        id: report
+        if: ${{ !cancelled() && steps.results.outputs.allure == 'true' }}
+        run: |
+          npx --yes "allure@$ALLURE_VERSION" generate build/allure-results --output build/allure-report --clean
+          test -s build/allure-report/index.html
+
+      - name: Upload JUnit XML
+        if: ${{ !cancelled() && steps.results.outputs.junit == 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: junit-xml
+          path: build/test-results/test/TEST-*.xml
+          if-no-files-found: error
+
+      - name: Upload Allure results
+        if: ${{ !cancelled() && steps.results.outputs.allure == 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: allure-results
+          path: build/allure-results/
+          if-no-files-found: error
+
+      - name: Upload Allure report
+        if: ${{ !cancelled() && steps.report.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: allure-report
+          path: build/allure-report/
+          if-no-files-found: error
+
+      - name: Notify Telegram
+        if: ${{ !cancelled() && github.ref == 'refs/heads/homework1' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
+        timeout-minutes: 1
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          CI_JOB_STATUS: ${{ job.status }}
+          CI_COMPILE_OUTCOME: ${{ steps.compile.outcome }}
+          CI_TEST_OUTCOME: ${{ steps.tests.outcome }}
+        run: python3 scripts/notify_telegram.py

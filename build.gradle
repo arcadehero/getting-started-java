@@ -6,9 +6,17 @@ repositories {
     mavenCentral()
 }
 
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
 dependencies {
     testImplementation(
             "com.codeborne:selenide:7.18.2",
+            "io.qameta.allure:allure-jupiter:3.1.1",
+            "io.qameta.allure:allure-selenide:3.1.1",
             "org.junit.jupiter:junit-jupiter:6.1.3")
     testRuntimeOnly "org.junit.platform:junit-platform-launcher"
 }
@@ -19,4 +27,18 @@ tasks.withType(JavaCompile) {
 
 test {
     useJUnitPlatform()
+    def allureResults = layout.buildDirectory.dir('allure-results')
+    systemProperty 'allure.results.directory', allureResults.get().asFile.absolutePath
+    outputs.dir(allureResults)
+    doFirst {
+        delete allureResults
+    }
+
+    ['baseUrl', 'browser', 'browserSize', 'headless',
+     'selenide.browserBinary', 'webdriver.chrome.driver'].each { name ->
+        def value = providers.systemProperty(name).getOrNull()
+        if (value != null) {
+            systemProperty name, value
+        }
+    }
 }
